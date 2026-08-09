@@ -8,6 +8,7 @@ which searches live India jobs gathered from official employer career pages.
 | npm | [`jobvetta`](https://www.npmjs.com/package/jobvetta) | [`typescript/`](./typescript/) |
 | JSR | [`@jobvetta/sdk`](https://jsr.io/@jobvetta/sdk) | [`typescript/`](./typescript/) |
 | PyPI | [`jobvetta`](https://pypi.org/project/jobvetta/) | [`python/`](./python/) |
+| Go | [`github.com/jobvetta/jobvetta-go`](https://pkg.go.dev/github.com/jobvetta/jobvetta-go) | [`jobvetta/jobvetta-go`](https://github.com/jobvetta/jobvetta-go) |
 
 All packages use the same public REST API contract:
 
@@ -37,4 +38,3 @@ python3 -m unittest discover -s tests -v
 python3 -m build
 twine check dist/*
 ```
-
