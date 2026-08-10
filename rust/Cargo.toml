@@ -1,0 +1,23 @@
+[package]
+name = "jobvetta"
+version = "1.0.0"
+edition = "2021"
+rust-version = "1.82"
+description = "Async Rust bindings for filtering India job openings from employer career sources through Jobvetta"
+license = "MIT"
+readme = "README.md"
+repository = "https://github.com/jobvetta/jobvetta-packages"
+homepage = "https://www.jobvetta.com/api"
+documentation = "https://docs.rs/jobvetta"
+keywords = ["jobs", "india", "api-client", "recruiting", "job-search"]
+categories = ["api-bindings", "web-programming::http-client"]
+
+[dependencies]
+reqwest = { version = "0.12", default-features = false, features = ["json", "rustls-tls"] }
+serde = { version = "1", features = ["derive"] }
+serde_json = "1"
+thiserror = "2"
+
+[dev-dependencies]
+tokio = { version = "1", features = ["macros", "rt-multi-thread"] }
+wiremock = "0.6"

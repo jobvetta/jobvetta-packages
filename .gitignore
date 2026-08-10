@@ -7,6 +7,8 @@ python/.venv/
 python/src/*.egg-info/
 python/src/jobvetta/__pycache__/
 python/tests/__pycache__/
+rust/target/
+rust/Cargo.lock
 .DS_Store
 npm.txt
 pypi.txt

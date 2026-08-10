@@ -9,6 +9,12 @@ which searches live India jobs gathered from official employer career pages.
 | JSR | [`@jobvetta/sdk`](https://jsr.io/@jobvetta/sdk) | [`typescript/`](./typescript/) |
 | PyPI | [`jobvetta`](https://pypi.org/project/jobvetta/) | [`python/`](./python/) |
 | Go | [`github.com/jobvetta/jobvetta-go`](https://pkg.go.dev/github.com/jobvetta/jobvetta-go) | [`jobvetta/jobvetta-go`](https://github.com/jobvetta/jobvetta-go) |
+| Swift Package Manager | [`jobvetta-swift`](https://github.com/jobvetta/jobvetta-swift) | [`jobvetta/jobvetta-swift`](https://github.com/jobvetta/jobvetta-swift) |
+| JitPack | [`com.github.jobvetta:jobvetta-java`](https://jitpack.io/#jobvetta/jobvetta-java) | [`jobvetta/jobvetta-java`](https://github.com/jobvetta/jobvetta-java) |
+
+## Prepared package
+
+The [`jobvetta` Rust crate](./rust/) is implemented, tested, and release-checked. Its crates.io publication is waiting for verification that the stored registry token belongs to the Jobvetta publisher identity.
 
 All packages use the same public REST API contract:
 
@@ -37,4 +43,14 @@ cd python
 python3 -m unittest discover -s tests -v
 python3 -m build
 twine check dist/*
+```
+
+Rust:
+
+```sh
+cd rust
+cargo fmt --check
+cargo clippy --all-targets --all-features -- -D warnings
+cargo test --all-features
+cargo package
 ```
