@@ -1,16 +1,32 @@
-/** Official TypeScript SDK for the Jobvetta jobs API. */
+/** Official TypeScript SDK for the Jobvetta Jobs API (6.5M+ live employer jobs, 242 countries). */
 
 export const DEFAULT_BASE_URL = "https://api.jobvetta.com/v1";
 
 export interface SearchJobsParams {
-  /** Role, skill, or company keywords. */
+  /** Role, skill, department, or keyword (supports any language). */
   q?: string;
-  /** Indian city, town, or state. */
+  /** City, state/province, or country across 242 countries (e.g. "New York", "London, UK", "United States", "Bengaluru"). */
   location?: string;
-  /** Only jobs posted within the last 1–365 days. */
+  /** Only jobs first published within the last 1–365 days. */
   days?: number;
-  /** Number of jobs to return, from 1 to 10. */
+  /** Number of jobs to return, from 1 to 100 (1–25 on free keys). */
   limit?: number;
+  /** Pagination offset from 0 to 9,999 (0–100 on free keys). */
+  offset?: number;
+}
+
+export interface ExportJobsParams extends SearchJobsParams {
+  /** Batch size for /jobs/export on Scale plans (1–1,000). */
+  limit?: number;
+}
+
+export interface SalaryEstimateParams {
+  /** Job title or skill cohort (e.g. "software engineer"). */
+  q?: string;
+  /** Country, state, or city (e.g. "United States"). */
+  location?: string;
+  /** Lookback window in days (1–365, default 30). */
+  days?: number;
 }
 
 export interface JobSummary {
@@ -31,7 +47,29 @@ export interface SearchJobsResponse {
   [key: string]: unknown;
 }
 
+export interface ExportJobsResponse extends SearchJobsResponse {
+  next_offset: number | null;
+}
+
+export interface SalaryEstimateResponse {
+  query: string | null;
+  location: string | null;
+  total_matching_jobs: number;
+  sampled_jobs: number;
+  disclosed_salary_count: number;
+  currency: string | null;
+  period: string;
+  salary_min: number | null;
+  salary_p25: number | null;
+  salary_median: number | null;
+  salary_p75: number | null;
+  salary_max: number | null;
+  sample_postings?: JobSummary[];
+  [key: string]: unknown;
+}
+
 export interface JobDetail extends JobSummary {
+  apply_url?: string | null;
   normalized_title?: string | null;
   description?: string | null;
   experience_level?: string | null;
@@ -43,8 +81,9 @@ export interface JobDetail extends JobSummary {
   salary_min?: number | null;
   salary_max?: number | null;
   salary_currency?: string | null;
+  date_posted?: string | null;
   created_at?: number | null;
-  last_seen_date?: number | null;
+  last_seen_date?: number | string | null;
 }
 
 export type FetchLike = (
@@ -53,7 +92,7 @@ export type FetchLike = (
 ) => Promise<Response>;
 
 export interface JobvettaOptions {
-  /** API key created in the Jobvetta dashboard. */
+  /** Bearer API key from https://www.jobvetta.com/dashboard#/api (jvk_...). */
   apiKey: string;
   /** Override the REST API base URL. */
   baseUrl?: string;
@@ -110,28 +149,73 @@ export class Jobvetta {
     this.timeoutMs = timeoutMs;
   }
 
-  /** Search live India jobs from official employer sources. */
+  /** Search 6.5M+ live employer job postings worldwide. */
   async searchJobs(params: SearchJobsParams = {}): Promise<SearchJobsResponse> {
-    validateIntegerRange("days", params.days, 1, 365);
-    validateIntegerRange("limit", params.limit, 1, 10);
+    return await this.#searchPath("/jobs", params, 100);
+  }
 
+  /** Search verified remote-only employer job openings. */
+  async searchRemoteJobs(params: SearchJobsParams = {}): Promise<SearchJobsResponse> {
+    return await this.#searchPath("/jobs/remote", params, 100);
+  }
+
+  /** Fetch fresh job postings published on employer sites in the last 24 hours. */
+  async getRecentJobs(params: Omit<SearchJobsParams, "days"> = {}): Promise<SearchJobsResponse> {
+    return await this.#searchPath("/jobs/recent", params, 100);
+  }
+
+  /** List active job openings for a specific company (e.g. "Cisco Systems", "Datadog"). */
+  async getCompanyJobs(company: string, params: SearchJobsParams = {}): Promise<SearchJobsResponse> {
+    const norm = company?.trim();
+    if (!norm) {
+      throw new TypeError("company is required");
+    }
+    return await this.#searchPath(`/companies/${encodeURIComponent(norm)}/jobs`, params, 100);
+  }
+
+  /** Compute real-time P10/P25/Median/P75/P90 annual salary percentiles from employer disclosures. */
+  async estimateSalary(params: SalaryEstimateParams = {}): Promise<SalaryEstimateResponse> {
+    validateIntegerRange("days", params.days, 1, 365);
     const query = new URLSearchParams();
     appendString(query, "q", params.q);
     appendString(query, "location", params.location);
     appendNumber(query, "days", params.days);
-    appendNumber(query, "limit", params.limit);
-
     const suffix = query.size > 0 ? `?${query.toString()}` : "";
-    return await this.#request<SearchJobsResponse>(`/jobs${suffix}`);
+    return await this.#request<SalaryEstimateResponse>(`/jobs/salary-estimate${suffix}`);
   }
 
-  /** Fetch full structured details for a Jobvetta job ID. */
+  /** High-throughput cursor pagination up to 1,000 jobs/call (Scale plan). */
+  async exportJobs(params: ExportJobsParams = {}): Promise<ExportJobsResponse> {
+    return await this.#searchPath<ExportJobsResponse>("/jobs/export", params, 1000);
+  }
+
+  /** Fetch full 70-field structured details for a Jobvetta job ID (or "latest"). */
   async getJob(jobId: string): Promise<JobDetail> {
     const normalizedJobId = jobId?.trim();
     if (!normalizedJobId) {
       throw new TypeError("jobId is required");
     }
     return await this.#request<JobDetail>(`/jobs/${encodeURIComponent(normalizedJobId)}`);
+  }
+
+  async #searchPath<T = SearchJobsResponse>(
+    path: string,
+    params: SearchJobsParams,
+    maxLimit: number,
+  ): Promise<T> {
+    validateIntegerRange("days", params.days, 1, 365);
+    validateIntegerRange("limit", params.limit, 1, maxLimit);
+    validateIntegerRange("offset", params.offset, 0, 9999);
+
+    const query = new URLSearchParams();
+    appendString(query, "q", params.q);
+    appendString(query, "location", params.location);
+    appendNumber(query, "days", params.days);
+    appendNumber(query, "limit", params.limit);
+    appendNumber(query, "offset", params.offset);
+
+    const suffix = query.size > 0 ? `?${query.toString()}` : "";
+    return await this.#request<T>(`${path}${suffix}`);
   }
 
   async #request<T>(path: string): Promise<T> {
@@ -144,7 +228,7 @@ export class Jobvetta {
         headers: {
           Accept: "application/json",
           Authorization: `Bearer ${this.#apiKey}`,
-          "User-Agent": "jobvetta-typescript/1.0.0",
+          "User-Agent": "jobvetta-typescript/1.2.0",
         },
         signal: controller.signal,
       });
@@ -219,4 +303,3 @@ function isErrorBody(body: unknown): body is { error: string } {
     typeof (body as { error?: unknown }).error === "string"
   );
 }
-

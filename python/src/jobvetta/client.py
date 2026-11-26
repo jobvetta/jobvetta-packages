@@ -1,4 +1,4 @@
-"""Synchronous Jobvetta REST API client with no third-party dependencies."""
+"""Synchronous Jobvetta REST API client with zero third-party dependencies."""
 
 from __future__ import annotations
 
@@ -9,14 +9,19 @@ from urllib.parse import quote, urlencode
 from urllib.request import Request, urlopen
 
 from .exceptions import JobvettaError
-from .types import JobDetail, SearchJobsResponse
+from .types import (
+    ExportJobsResponse,
+    JobDetail,
+    SalaryEstimateResponse,
+    SearchJobsResponse,
+)
 
 DEFAULT_BASE_URL = "https://api.jobvetta.com/v1"
 OpenUrl = Callable[..., Any]
 
 
 class Jobvetta:
-    """Client for searching and retrieving live India jobs from Jobvetta."""
+    """Client for searching and retrieving 6.5M+ live employer jobs worldwide."""
 
     def __init__(
         self,
@@ -48,11 +53,106 @@ class Jobvetta:
         location: Optional[str] = None,
         days: Optional[int] = None,
         limit: Optional[int] = None,
+        offset: Optional[int] = None,
     ) -> SearchJobsResponse:
-        """Search live India jobs checked against official employer sources."""
+        """Search 6.5M+ live employer jobs across 242 countries."""
+        return self._search_path("/jobs", q=q, location=location, days=days, limit=limit, offset=offset, max_limit=100)
 
+    def search_remote_jobs(
+        self,
+        *,
+        q: Optional[str] = None,
+        location: Optional[str] = None,
+        days: Optional[int] = None,
+        limit: Optional[int] = None,
+        offset: Optional[int] = None,
+    ) -> SearchJobsResponse:
+        """Search verified remote-only employer job postings."""
+        return self._search_path("/jobs/remote", q=q, location=location, days=days, limit=limit, offset=offset, max_limit=100)
+
+    def get_recent_jobs(
+        self,
+        *,
+        q: Optional[str] = None,
+        location: Optional[str] = None,
+        limit: Optional[int] = None,
+        offset: Optional[int] = None,
+    ) -> SearchJobsResponse:
+        """Fetch fresh postings published on employer sites in the last 24 hours."""
+        return self._search_path("/jobs/recent", q=q, location=location, days=None, limit=limit, offset=offset, max_limit=100)
+
+    def get_company_jobs(
+        self,
+        company: str,
+        *,
+        q: Optional[str] = None,
+        location: Optional[str] = None,
+        days: Optional[int] = None,
+        limit: Optional[int] = None,
+        offset: Optional[int] = None,
+    ) -> SearchJobsResponse:
+        """List active job openings for a specific employer (e.g. 'Cisco Systems', 'Datadog')."""
+        norm = company.strip() if isinstance(company, str) else ""
+        if not norm:
+            raise ValueError("company is required")
+        return self._search_path(
+            f"/companies/{quote(norm, safe='')}/jobs",
+            q=q, location=location, days=days, limit=limit, offset=offset, max_limit=100,
+        )
+
+    def estimate_salary(
+        self,
+        *,
+        q: Optional[str] = None,
+        location: Optional[str] = None,
+        days: Optional[int] = None,
+    ) -> SalaryEstimateResponse:
+        """Compute real-time P10/P25/Median/P75/P90 annual salary benchmarks."""
         _validate_integer_range("days", days, 1, 365)
-        _validate_integer_range("limit", limit, 1, 10)
+        params: Dict[str, str] = {}
+        if q and q.strip():
+            params["q"] = q.strip()
+        if location and location.strip():
+            params["location"] = location.strip()
+        if days is not None:
+            params["days"] = str(days)
+        suffix = "?" + urlencode(params) if params else ""
+        return self._request("/jobs/salary-estimate" + suffix)  # type: ignore[return-value]
+
+    def export_jobs(
+        self,
+        *,
+        q: Optional[str] = None,
+        location: Optional[str] = None,
+        days: Optional[int] = None,
+        limit: Optional[int] = None,
+        offset: Optional[int] = None,
+    ) -> ExportJobsResponse:
+        """High-throughput cursor pagination up to 1,000 jobs/call (Scale plan)."""
+        return self._search_path("/jobs/export", q=q, location=location, days=days, limit=limit, offset=offset, max_limit=1000)
+
+    def get_job(self, job_id: str) -> JobDetail:
+        """Retrieve full 70-field structured details for a job ID (or 'latest')."""
+        normalized_job_id = job_id.strip() if isinstance(job_id, str) else ""
+        if not normalized_job_id:
+            raise ValueError("job_id is required")
+        encoded_job_id = quote(normalized_job_id, safe="")
+        return self._request("/jobs/" + encoded_job_id)  # type: ignore[return-value]
+
+    def _search_path(
+        self,
+        path: str,
+        *,
+        q: Optional[str],
+        location: Optional[str],
+        days: Optional[int],
+        limit: Optional[int],
+        offset: Optional[int],
+        max_limit: int,
+    ) -> Any:
+        _validate_integer_range("days", days, 1, 365)
+        _validate_integer_range("limit", limit, 1, max_limit)
+        _validate_integer_range("offset", offset, 0, 9999)
 
         params: Dict[str, str] = {}
         if q and q.strip():
@@ -63,18 +163,11 @@ class Jobvetta:
             params["days"] = str(days)
         if limit is not None:
             params["limit"] = str(limit)
+        if offset is not None:
+            params["offset"] = str(offset)
 
         suffix = "?" + urlencode(params) if params else ""
-        return self._request("/jobs" + suffix)  # type: ignore[return-value]
-
-    def get_job(self, job_id: str) -> JobDetail:
-        """Retrieve full details for a job ID returned by ``search_jobs``."""
-
-        normalized_job_id = job_id.strip() if isinstance(job_id, str) else ""
-        if not normalized_job_id:
-            raise ValueError("job_id is required")
-        encoded_job_id = quote(normalized_job_id, safe="")
-        return self._request("/jobs/" + encoded_job_id)  # type: ignore[return-value]
+        return self._request(path + suffix)
 
     def _request(self, path: str) -> Any:
         request = Request(
@@ -82,7 +175,7 @@ class Jobvetta:
             headers={
                 "Accept": "application/json",
                 "Authorization": "Bearer " + self._api_key,
-                "User-Agent": "jobvetta-python/1.0.0",
+                "User-Agent": "jobvetta-python/1.2.0",
             },
             method="GET",
         )
@@ -136,4 +229,3 @@ def _error_message(body: Any) -> Optional[str]:
     if isinstance(body, dict) and isinstance(body.get("error"), str):
         return body["error"]
     return None
-

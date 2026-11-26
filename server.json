@@ -1,0 +1,36 @@
+{
+  "$schema": "https://static.modelcontextprotocol.io/schemas/2025-12-11/server.schema.json",
+  "name": "io.github.jobvetta/job-search",
+  "title": "Jobvetta Jobs MCP Server",
+  "description": "Search 6.5M+ live employer career-site jobs across 238K+ companies in 242 countries.",
+  "version": "1.2.0",
+  "websiteUrl": "https://www.jobvetta.com/mcp",
+  "repository": {
+    "url": "https://github.com/jobvetta/jobvetta-packages",
+    "source": "github"
+  },
+  "icons": [
+    {
+      "src": "https://www.jobvetta.com/icon-192.png",
+      "mimeType": "image/png",
+      "sizes": [
+        "192x192"
+      ]
+    }
+  ],
+  "remotes": [
+    {
+      "type": "streamable-http",
+      "url": "https://api.jobvetta.com/mcp",
+      "headers": [
+        {
+          "name": "Authorization",
+          "description": "Bearer API key from https://www.jobvetta.com/dashboard#/mcp (25 free calls/day)",
+          "isRequired": true,
+          "isSecret": true,
+          "placeholder": "Bearer jvk_..."
+        }
+      ]
+    }
+  ]
+}

@@ -2,14 +2,14 @@
 
 An asynchronous client for Rust services that need structured job-search data
 without carrying raw HTTP and JSON handling through the application. It queries
-Jobvetta's India-focused index, which is assembled from official employer career
+Jobvetta's global-focused index, which is assembled from official employer career
 sources.
 
 ## Install
 
 ```toml
 [dependencies]
-jobvetta = "1.0.0"
+jobvetta = "1.2.0"
 ```
 
 The client uses Tokio-compatible async I/O and rustls-backed TLS by default.
@@ -41,7 +41,7 @@ async fn main() -> Result<(), jobvetta::Error> {
 
 Create a free API key in the [Jobvetta dashboard](https://www.jobvetta.com/dashboard#/mcp).
 Each key includes 50 requests per UTC day, shared between the REST API and the
-[hosted MCP server](https://www.jobvetta.com/mcp). Searches cover India and
+[hosted MCP server](https://www.jobvetta.com/mcp). Searches cover global and
 return up to 10 records per call.
 
 ## API

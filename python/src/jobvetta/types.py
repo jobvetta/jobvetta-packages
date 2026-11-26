@@ -22,7 +22,28 @@ class SearchJobsResponse(TypedDict):
     jobs: List[JobSummary]
 
 
+class ExportJobsResponse(SearchJobsResponse):
+    next_offset: Optional[int]
+
+
+class SalaryEstimateResponse(TypedDict, total=False):
+    query: Optional[str]
+    location: Optional[str]
+    total_matching_jobs: int
+    sampled_jobs: int
+    disclosed_salary_count: int
+    currency: Optional[str]
+    period: str
+    salary_min: Optional[int]
+    salary_p25: Optional[int]
+    salary_median: Optional[int]
+    salary_p75: Optional[int]
+    salary_max: Optional[int]
+    sample_postings: List[JobSummary]
+
+
 class JobDetail(JobSummary, total=False):
+    apply_url: Optional[str]
     normalized_title: Optional[str]
     description: Optional[str]
     experience_level: Optional[str]
@@ -34,6 +55,6 @@ class JobDetail(JobSummary, total=False):
     salary_min: Optional[float]
     salary_max: Optional[float]
     salary_currency: Optional[str]
+    date_posted: Optional[str]
     created_at: Optional[int]
-    last_seen_date: Optional[int]
-
+    last_seen_date: Optional[Any]

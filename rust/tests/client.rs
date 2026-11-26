@@ -23,7 +23,7 @@ async fn searches_jobs_with_typed_filters() {
         .and(query_param("limit", "10"))
         .and(header("authorization", "Bearer jvk_test"))
         .and(header("accept", "application/json"))
-        .and(header("user-agent", "jobvetta-rust/1.0.0"))
+        .and(header("user-agent", "jobvetta-rust/1.2.0"))
         .respond_with(ResponseTemplate::new(200).set_body_json(json!({
             "total": 1,
             "jobs": [{

@@ -1,15 +1,15 @@
 [package]
 name = "jobvetta"
-version = "1.0.0"
+version = "1.2.0"
 edition = "2021"
 rust-version = "1.82"
-description = "Async Rust bindings for filtering India job openings from employer career sources through Jobvetta"
+description = "Async Rust client for searching 6.5M+ live employer career-site jobs across 242 countries with Jobvetta"
 license = "MIT"
 readme = "README.md"
 repository = "https://github.com/jobvetta/jobvetta-packages"
 homepage = "https://www.jobvetta.com/api"
 documentation = "https://docs.rs/jobvetta"
-keywords = ["jobs", "india", "api-client", "recruiting", "job-search"]
+keywords = ["jobs", "career-pages", "api-client", "recruiting", "job-search"]
 categories = ["api-bindings", "web-programming::http-client"]
 
 [dependencies]

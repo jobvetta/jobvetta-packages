@@ -1,7 +1,7 @@
 {
   "name": "jobvetta",
-  "version": "1.0.0",
-  "description": "Official TypeScript client for searching live, vetted India jobs with the Jobvetta API.",
+  "version": "1.2.0",
+  "description": "Official TypeScript client for searching 6.5M+ live employer career-site jobs across 238,000+ companies in 242 countries with the Jobvetta API.",
   "type": "module",
   "main": "./dist/mod.js",
   "types": "./dist/mod.d.ts",
@@ -24,8 +24,12 @@
   },
   "keywords": [
     "jobs",
+    "jobs-api",
     "job-search",
-    "india-jobs",
+    "career-pages",
+    "hiring-signals",
+    "salary-api",
+    "remote-jobs",
     "api-client",
     "typescript",
     "mcp",

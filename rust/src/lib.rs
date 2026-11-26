@@ -1,4 +1,4 @@
-//! Async Rust access to Jobvetta's employer-sourced India job index.
+//! Async Rust access to Jobvetta's employer-sourced global job index (6.5M+ jobs across 242 countries).
 //!
 //! Use [`Client::search_jobs`] to filter recent openings and [`Client::get_job`]
 //! to retrieve a complete structured record.
@@ -53,11 +53,11 @@ pub enum Error {
 pub struct SearchOptions {
     /// Role, skill, company, or other keywords.
     pub query: Option<String>,
-    /// Indian city, town, or state.
+    /// City, state/province, or country across 242 countries.
     pub location: Option<String>,
     /// Only jobs posted within the last 1 to 365 days.
     pub days: Option<u16>,
-    /// Number of jobs to return, from 1 to 10.
+    /// Number of jobs to return, from 1 to 100.
     pub limit: Option<u8>,
 }
 
@@ -178,10 +178,10 @@ impl Client {
         })
     }
 
-    /// Searches current India jobs checked against official employer sources.
+    /// Searches current global employer jobs checked against official employer sources.
     pub async fn search_jobs(&self, options: &SearchOptions) -> Result<SearchJobsResponse, Error> {
         validate_range("days", options.days.map(u64::from), 1, 365)?;
-        validate_range("limit", options.limit.map(u64::from), 1, 10)?;
+        validate_range("limit", options.limit.map(u64::from), 1, 100)?;
 
         let mut url = self.endpoint("jobs")?;
         {

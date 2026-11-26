@@ -1,91 +1,52 @@
-# Jobvetta TypeScript SDK
+# Jobvetta TypeScript SDK (`v1.2.0`)
 
-The official TypeScript client for the [Jobvetta API](https://www.jobvetta.com/api).
-Search live India jobs gathered from official employer career pages and retrieve
-full structured job details.
+Official zero-dependency TypeScript / JavaScript client for the [Jobvetta Jobs API](https://www.jobvetta.com/api): search **6.5M+ live job openings** across **238,000+ official employer career sites** in **242 countries**, hydrate 70-field job details & skills, estimate salaries (`P10–P90`), and query company hiring signals.
 
-The same source is published as:
-
-- [`jobvetta`](https://www.npmjs.com/package/jobvetta) on npm
-- [`@jobvetta/sdk`](https://jsr.io/@jobvetta/sdk) on JSR
+Published on:
+- **npm:** [`jobvetta`](https://www.npmjs.com/package/jobvetta)
+- **JSR:** [`@jobvetta/sdk`](https://jsr.io/@jobvetta/sdk)
 
 ## Install
 
 ```sh
 npm install jobvetta
-```
-
-With JSR/Deno:
-
-```sh
+# or Deno / JSR:
 deno add jsr:@jobvetta/sdk
 ```
 
-## Use
+## Quickstart
 
 ```ts
 import { Jobvetta } from "jobvetta";
 
 const client = new Jobvetta({ apiKey: process.env.JOBVETTA_API_KEY! });
 
+// 1. Search live employer postings worldwide
 const results = await client.searchJobs({
-  q: "react developer",
-  location: "Bengaluru",
+  q: "data engineer",
+  location: "New York",
   days: 7,
-  limit: 10,
+  limit: 25,
 });
 
-for (const job of results.jobs) {
-  console.log(`${job.title} — ${job.company}: ${job.url}`);
-}
-
+// 2. Hydrate full 70-field job description, skills & qualifications
 if (results.jobs[0]) {
   const detail = await client.getJob(results.jobs[0].job_id);
-  console.log(detail.description);
+  console.log(detail.title, detail.skills_required, detail.salary);
 }
+
+// 3. Remote jobs, 24h recent jobs, company hiring signals & salary benchmarks
+const remote = await client.searchRemoteJobs({ q: "rust", limit: 25 });
+const recent = await client.getRecentJobs({ q: "machine learning", location: "United States" });
+const cisco = await client.getCompanyJobs("Cisco Systems", { q: "security" });
+const pay = await client.estimateSalary({ q: "software engineer", location: "United States" });
+console.log(`Median pay: ${pay.currency} ${pay.salary_median}`);
 ```
 
-When installing from JSR, change the import to:
+## Authentication & Free Tier
 
-```ts
-import { Jobvetta } from "@jobvetta/sdk";
-```
-
-## Authentication and limits
-
-Create a free API key in the [Jobvetta dashboard](https://www.jobvetta.com/dashboard#/mcp).
-Each key includes 50 requests per UTC day, shared between the REST API and the
-[hosted MCP server](https://www.jobvetta.com/mcp). Search returns at most 10
-jobs per call and covers India only.
-
-The SDK never reads environment variables itself, so it works in Node.js,
-Deno, Bun, browsers, workers, and other runtimes with `fetch`. Do not expose an
-API key in public browser code.
-
-## API
-
-### `new Jobvetta(options)`
-
-- `apiKey` — required Jobvetta API key
-- `baseUrl` — optional API base URL; defaults to `https://api.jobvetta.com/v1`
-- `fetch` — optional custom `fetch` implementation
-- `timeoutMs` — optional request timeout; defaults to 30 seconds
-
-### `searchJobs(params?)`
-
-- `q` — role, skill, or company keywords
-- `location` — Indian city, town, or state
-- `days` — jobs posted within 1–365 days
-- `limit` — 1–10 results
-
-### `getJob(jobId)`
-
-Retrieves full details for a `job_id` returned by `searchJobs`.
-
-Failed requests throw `JobvettaError`, which exposes `status` and the parsed
-response `body` when available.
+Generate a free Bearer key (`25 requests / UTC day`, no card required) on the [Jobvetta dashboard](https://www.jobvetta.com/dashboard#/api), or subscribe via [RapidAPI](https://rapidapi.com/samarora/api/jobvetta-jobs) / [Apify Store](https://apify.com/jobvetta/job-vetta-jobs-search-api). Works in Node.js 18+, Deno, Bun, Cloudflare Workers, and Vercel Edge.
 
 ## License
 
 MIT
-

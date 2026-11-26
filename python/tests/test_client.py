@@ -33,20 +33,46 @@ class JobvettaTests(unittest.TestCase):
 
         client = Jobvetta("jvk_test", opener=opener)
         result = client.search_jobs(
-            q="  react developer  ",
-            location=" Bengaluru ",
+            q="  data engineer  ",
+            location=" New York ",
             days=7,
-            limit=10,
+            limit=25,
+            offset=50,
         )
 
         self.assertEqual(result, {"total": 1, "jobs": []})
         self.assertEqual(
             captured["url"],
             "https://api.jobvetta.com/v1/jobs?"
-            "q=react+developer&location=Bengaluru&days=7&limit=10",
+            "q=data+engineer&location=New+York&days=7&limit=25&offset=50",
         )
         self.assertEqual(captured["authorization"], "Bearer jvk_test")
         self.assertEqual(captured["timeout"], 30.0)
+
+    def test_new_v12_endpoints(self):
+        urls = []
+
+        def opener(request, *, timeout):
+            urls.append(request.full_url)
+            return FakeResponse({"total": 1, "jobs": [], "next_offset": None})
+
+        client = Jobvetta("jvk_test", opener=opener)
+        client.search_remote_jobs(q="python", limit=25)
+        client.get_recent_jobs(location="United States")
+        client.get_company_jobs("Cisco Systems", q="engineer")
+        client.estimate_salary(q="software engineer", location="United States")
+        client.export_jobs(q="engineer", limit=500)
+
+        self.assertEqual(
+            urls,
+            [
+                "https://api.jobvetta.com/v1/jobs/remote?q=python&limit=25",
+                "https://api.jobvetta.com/v1/jobs/recent?location=United+States",
+                "https://api.jobvetta.com/v1/companies/Cisco%20Systems/jobs?q=engineer",
+                "https://api.jobvetta.com/v1/jobs/salary-estimate?q=software+engineer&location=United+States",
+                "https://api.jobvetta.com/v1/jobs/export?q=engineer&limit=500",
+            ],
+        )
 
     def test_get_job_url_encodes_id(self):
         captured = {}
@@ -58,7 +84,7 @@ class JobvettaTests(unittest.TestCase):
                     "job_id": "abc/123",
                     "title": "Engineer",
                     "company": "Example",
-                    "location": "India",
+                    "location": "London, UK",
                     "url": "https://www.jobvetta.com/jobs/example",
                 }
             )
@@ -74,7 +100,9 @@ class JobvettaTests(unittest.TestCase):
 
         client = Jobvetta("jvk_test", opener=opener)
         with self.assertRaises(ValueError):
-            client.search_jobs(limit=11)
+            client.search_jobs(limit=101)
+        with self.assertRaises(ValueError):
+            client.export_jobs(limit=1001)
 
     def test_http_errors_expose_status_and_body(self):
         def opener(request, *, timeout):
@@ -91,4 +119,3 @@ class JobvettaTests(unittest.TestCase):
 
 if __name__ == "__main__":
     unittest.main()
-

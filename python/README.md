@@ -1,8 +1,6 @@
-# Jobvetta Python SDK
+# Jobvetta Python SDK (`v1.2.0`)
 
-The official Python client for the [Jobvetta API](https://www.jobvetta.com/api).
-Search live India jobs gathered from official employer career pages and retrieve
-full structured job details. The client uses only the Python standard library.
+Official zero-dependency Python client for the [Jobvetta Jobs API](https://www.jobvetta.com/api): search **6.5M+ live job openings** across **238,000+ official employer career portals** in **242 countries**, hydrate full 70-field job details & skills, estimate salaries (`P10–P90`), and query company hiring signals.
 
 ## Install
 
@@ -10,59 +8,42 @@ full structured job details. The client uses only the Python standard library.
 python -m pip install jobvetta
 ```
 
-## Use
+## Quickstart
 
 ```python
 import os
-
 from jobvetta import Jobvetta
 
 client = Jobvetta(api_key=os.environ["JOBVETTA_API_KEY"])
 
+# 1. Search live employer postings worldwide
 results = client.search_jobs(
-    q="react developer",
-    location="Bengaluru",
+    q="data engineer",
+    location="New York",
     days=7,
-    limit=10,
+    limit=25,
 )
 
 for job in results["jobs"]:
-    print(f'{job["title"]} — {job["company"]}: {job["url"]}')
+    print(f'{job["title"]} — {job["company"]} ({job["location"]}): {job["url"]}')
 
+# 2. Hydrate full 70-field job description, qualifications & skills
 if results["jobs"]:
     detail = client.get_job(results["jobs"][0]["job_id"])
-    print(detail.get("description"))
+    print(detail.get("skills_required"), detail.get("salary"))
+
+# 3. Remote roles, 24h recent jobs, company hiring signals & salary benchmarks
+remote = client.search_remote_jobs(q="python", limit=25)
+recent = client.get_recent_jobs(q="machine learning", location="United States")
+cisco = client.get_company_jobs("Cisco Systems", q="security")
+pay = client.estimate_salary(q="software engineer", location="United States")
+print("Median pay:", pay.get("currency"), pay.get("salary_median"))
 ```
 
-## Authentication and limits
+## Authentication & Free Tier
 
-Create a free API key in the [Jobvetta dashboard](https://www.jobvetta.com/dashboard#/mcp).
-Each key includes 50 requests per UTC day, shared between the REST API and the
-[hosted MCP server](https://www.jobvetta.com/mcp). Search returns at most 10
-jobs per call and covers India only.
-
-## API
-
-### `Jobvetta(api_key, *, base_url=..., timeout=30)`
-
-Creates an authenticated client. Keep the key server-side and do not commit it
-to source control.
-
-### `search_jobs(*, q=None, location=None, days=None, limit=None)`
-
-- `q` — role, skill, or company keywords
-- `location` — Indian city, town, or state
-- `days` — jobs posted within 1–365 days
-- `limit` — 1–10 results
-
-### `get_job(job_id)`
-
-Retrieves full details for a `job_id` returned by `search_jobs`.
-
-Failed requests raise `JobvettaError`, which exposes `status` and the parsed
-response `body` when available.
+Generate a free Bearer key (`25 requests / UTC day`, no credit card required) on the [Jobvetta dashboard](https://www.jobvetta.com/dashboard#/api), or connect via [RapidAPI](https://rapidapi.com/samarora/api/jobvetta-jobs) or [Apify Store](https://apify.com/jobvetta/job-vetta-jobs-search-api).
 
 ## License
 
 MIT
-
